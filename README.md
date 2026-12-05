@@ -43,3 +43,4 @@ Luego visita `http://localhost:3000`.
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
+- **Power-up Velocidad:** al destruir un asteroide, puede aparecer un objeto cian con la letra "W" que otorga el **doble de velocidad por 5 segundos**. Si se activa mientras está activo, se reinicia el contador de tiempo. Visualmente muestra estelas de velocidad de color cian y un indicador en la interfaz.
