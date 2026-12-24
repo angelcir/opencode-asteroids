@@ -44,3 +44,5 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - **Power-up Velocidad:** al destruir un asteroide, puede aparecer un objeto cian con la letra "W" que otorga el **doble de velocidad por 5 segundos**. Si se activa mientras está activo, se reinicia el contador de tiempo. Visualmente muestra estelas de velocidad de color cian y un indicador en la interfaz.
+
+- **Power-up Triple disparo:** al destruir un asteroide, también puede aparecer un objeto amarillo con el número "3". Al recogerlo, la nave dispara 3 balas en abanico (±10°) durante 5 segundos. Las balas son de color amarillo para diferenciarlas de las normales. Si se recoge otro mientras está activo, se reinicia el contador a 5 s. El indicador `×3 TRIPLE  X.0s` aparece en la HUD. Visualmente las balas salen en estela amarilla desde el morro de la nave.
