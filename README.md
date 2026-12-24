@@ -29,6 +29,7 @@ Luego visita `http://localhost:3000`.
 | `←` `→`   | Rotar nave |
 | `↑`       | Propulsar  |
 | `Espacio` | Disparar   |
+| `E`       | Activar escudo (3s, 5s de cooldown) |
 
 ## Puntuación
 
@@ -44,3 +45,4 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - **Power-up Velocidad:** al destruir un asteroide, puede aparecer un objeto cian con la letra "W" que otorga el **doble de velocidad por 5 segundos**. Si se activa mientras está activo, se reinicia el contador de tiempo. Visualmente muestra estelas de velocidad de color cian y un indicador en la interfaz.
+- **Escudo protector:** presiona `E` para activar un escudo que te protege de asteroides y estrellas fugaces durante 3 segundos (5 segundos de cooldown). Solo disponible **una vez por nivel**. El escudo muestra un círculo cian con sombra y destruye los enemigos al impactar. Al iniciar una nueva partida o nivel, el escudo vuelve a estar disponible.

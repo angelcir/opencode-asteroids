@@ -12,7 +12,7 @@ const justPressed = {};
 window.addEventListener('keydown', e => {
   justPressed[e.code] = !keys[e.code];
   keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyE'].includes(e.code))
     e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -253,6 +253,8 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.speedBoost    = 0;   // segundos restantes del boost de velocidad
+    this.shield        = 0;   // segundos restantes del escudo activo
+    this.shieldAvailable = true; // solo disponible una vez por nivel
     this.dead          = false;
   }
 
@@ -261,6 +263,7 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
+    if (this.shield        > 0) this.shield        -= dt;
 
     const ROT    = 3.5;                          // rad/s
     const THRUST = 260 * (this.speedBoost > 0 ? BOOST_MULT : 1);  // px/s²
@@ -268,6 +271,12 @@ class Ship {
 
     if (keys['ArrowLeft'])  this.angle -= ROT * dt;
     if (keys['ArrowRight']) this.angle += ROT * dt;
+
+    // Activar escudo con 'E'
+    if (pressed('KeyE') && this.shieldAvailable && this.shield <= 0) {
+      this.shield = 3; // 3 segundos de duración
+      this.shieldAvailable = false; // solo disponible una vez por nivel
+    }
 
     this.thrusting = !!keys['ArrowUp'];
     if (this.thrusting) {
@@ -294,6 +303,22 @@ class Ship {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
+
+    // Dibujar escudo (antes de la nave)
+    if (this.shield > 0) {
+      const shieldRadius = this.radius + 45;
+      const pulse = Math.sin(this.shield * 12) * 0.1 + 0.9;
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.strokeStyle = `rgba(0, 180, 255, ${0.4 + 0.3 * Math.sin(this.shield * 8)})`;
+      ctx.lineWidth = 3 * pulse;
+      ctx.shadowColor = '#00bfff';
+      ctx.shadowBlur = 15 * pulse;
+      ctx.beginPath();
+      ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -581,10 +606,30 @@ function update(dt) {
     }
   }
 
+  // Escudo vs asteroides y estrellas fugaces
+  if (ship.shield > 0) {
+    // El escudo debe cubrir la zona de colisión de la nave
+    const shieldRadius = ship.radius + 45;
+    
+    for (const a of asteroids) {
+      if (!a.dead && dist(ship, a) < shieldRadius) {
+        a.dead = true;
+        explode(a.x, a.y, 3);
+      }
+    }
+    
+    for (const s of shootingStars) {
+      if (!s.dead && dist(ship, s) < shieldRadius) {
+        s.dead = true;
+        explode(s.x, s.y, 5);
+      }
+    }
+  }
+
   // Nave vs asteroide
   if (ship.invincible <= 0) {
     for (const a of asteroids) {
-      if (dist(ship, a) < ship.radius + a.radius * 0.82) {
+      if (!a.dead && dist(ship, a) < ship.radius + a.radius * 0.82) {
         killShip();
         break;
       }
@@ -592,7 +637,7 @@ function update(dt) {
     // Nave vs estrella fugaz (más peligrosa que asteroide normal)
     if (!ship.dead) {
       for (const s of shootingStars) {
-        if (dist(ship, s) < ship.radius + s.radius * 1.2) {
+        if (!s.dead && dist(ship, s) < ship.radius + s.radius * 1.2) {
           killShip();
           break;
         }
@@ -641,6 +686,22 @@ function drawHUD() {
     ctx.fillStyle = '#0ff';
     ctx.font = 'bold 14px monospace';
     ctx.fillText(`⚡ VELOCIDAD  ${ship.speedBoost.toFixed(1)}s`, 14, 50);
+  }
+
+  // Indicador de escudo activo
+  if (ship.shield > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#06f';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText(`🛡️ ESCUDO  ${ship.shield.toFixed(1)}s`, 14, 66);
+  }
+
+  // Indicador de escudo disponible
+  if (ship.shieldAvailable && ship.shield <= 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(6, 166, 255, 0.7)';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('🛡️ ESCUDO  DISPONIBLE', 14, 66);
   }
 }
 
