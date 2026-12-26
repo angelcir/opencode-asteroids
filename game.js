@@ -31,9 +31,10 @@ const randInt = (min, max) => Math.floor(rand(min, max + 1));
 
 // ── Bullet ────────────────────────────────────────────────────────────────────
 class Bullet {
-  constructor(x, y, angle) {
+  constructor(x, y, angle, color = '#fff') {
     this.x = x;
     this.y = y;
+    this.color = color;
     const SPEED = 520;
     this.vx = Math.cos(angle) * SPEED;
     this.vy = Math.sin(angle) * SPEED;
@@ -50,7 +51,7 @@ class Bullet {
   }
 
   draw() {
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = this.color;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -253,17 +254,20 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.speedBoost    = 0;   // segundos restantes del boost de velocidad
-    this.shield        = 0;   // segundos restantes del escudo activo
+this.shield        = 0;   // segundos restantes del escudo activo
     this.shieldAvailable = true; // solo disponible una vez por nivel
+    this.tripleShot    = 0;   // segundos restantes del triple disparo
     this.dead          = false;
   }
 
   update(dt) {
     if (this.dead) return;
     if (this.invincible    > 0) this.invincible    -= dt;
+    if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
     if (this.shield        > 0) this.shield        -= dt;
+    if (this.tripleShot    > 0) this.tripleShot    -= dt;
 
     const ROT    = 3.5;                          // rad/s
     const THRUST = 260 * (this.speedBoost > 0 ? BOOST_MULT : 1);  // px/s²
@@ -296,6 +300,16 @@ class Ship {
     const NOSE = 21;
     const ox = this.x + Math.cos(this.angle) * NOSE;
     const oy = this.y + Math.sin(this.angle) * NOSE;
+    if (this.tripleShot > 0) {
+      // Abanico de 3 balas (±10°) durante el triple disparo
+      const SPREAD = 0.17;
+      const SPREAD_COLOR = '#ff0';
+      return [
+        new Bullet(ox, oy, this.angle - SPREAD, SPREAD_COLOR),
+        new Bullet(ox, oy, this.angle,          SPREAD_COLOR),
+        new Bullet(ox, oy, this.angle + SPREAD, SPREAD_COLOR),
+      ];
+    }
     return [new Bullet(ox, oy, this.angle)];
   }
 
@@ -396,14 +410,16 @@ class Particle {
   }
 }
 
-// ── Power-up (velocidad) ──────────────────────────────────────────────────────
-const BOOST_DURATION = 5;        // segundos de boost por power-up
-const BOOST_MULT     = 2;        // multiplicador de empuje
+// ── Power-up (velocidad / triple disparo) ────────────────────────────────────
+const BOOST_DURATION  = 5;       // segundos de boost por power-up
+const BOOST_MULT      = 2;       // multiplicador de empuje
+const TRIPLE_DURATION = 5;       // segundos de triple disparo por power-up
 
 class PowerUp {
-  constructor(x, y) {
+  constructor(x, y, type = 'speed') {
     this.x      = x;
     this.y      = y;
+    this.type   = type;   // 'speed' | 'triple'
     const angle = rand(0, Math.PI * 2);
     const speed = rand(20, 45);
     this.vx     = Math.cos(angle) * speed;
@@ -425,21 +441,21 @@ class PowerUp {
     ctx.translate(this.x, this.y);
     ctx.scale(pulse, pulse);
 
-    // Círculo cian con borde
+    // Círculo con borde (cian: velocidad, amarillo: triple disparo)
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-    ctx.fillStyle   = '#0ff';
+    ctx.fillStyle   = this.type === 'triple' ? '#ff0' : '#0ff';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth   = 1.5;
     ctx.fill();
     ctx.stroke();
 
-    // Ícono "W"
+    // Ícono ("W" velocidad, "3" triple disparo)
     ctx.fillStyle = '#000';
     ctx.font      = 'bold 14px monospace';
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('W', 0, 1);
+    ctx.fillText(this.type === 'triple' ? '3' : 'W', 0, 1);
     ctx.restore();
   }
 }
@@ -574,7 +590,9 @@ function update(dt) {
         // Probabilidad de spawn de power-up (15% grande, 10% mediano/pequeño)
         const spawnChance = a.size === 3 ? 0.15 : 0.10;
         if (Math.random() < spawnChance) {
-          powerups.push(new PowerUp(a.x, a.y));
+          // Al spawnear, el tipo es 'speed' o 'triple' con 50/50
+          const type = Math.random() < 0.5 ? 'speed' : 'triple';
+          powerups.push(new PowerUp(a.x, a.y, type));
         }
 
         newAsteroids.push(...a.split());
@@ -601,7 +619,11 @@ function update(dt) {
     for (const p of powerups) {
       if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
         p.dead = true;
-        ship.speedBoost = BOOST_DURATION;
+        if (p.type === 'triple') {
+          ship.tripleShot = TRIPLE_DURATION;
+        } else {
+          ship.speedBoost = BOOST_DURATION;
+        }
       }
     }
   }
@@ -688,7 +710,7 @@ function drawHUD() {
     ctx.fillText(`⚡ VELOCIDAD  ${ship.speedBoost.toFixed(1)}s`, 14, 50);
   }
 
-  // Indicador de escudo activo
+// Indicador de escudo activo
   if (ship.shield > 0) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#06f';
@@ -702,6 +724,14 @@ function drawHUD() {
     ctx.fillStyle = 'rgba(6, 166, 255, 0.7)';
     ctx.font = 'bold 14px monospace';
     ctx.fillText('🛡️ ESCUDO  DISPONIBLE', 14, 66);
+  }
+
+  // Indicador de triple disparo activo
+  if (ship.tripleShot > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ff0';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText(`×3 TRIPLE  ${ship.tripleShot.toFixed(1)}s`, 14, 72);
   }
 }
 
