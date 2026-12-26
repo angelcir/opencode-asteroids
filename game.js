@@ -12,7 +12,7 @@ const justPressed = {};
 window.addEventListener('keydown', e => {
   justPressed[e.code] = !keys[e.code];
   keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyE'].includes(e.code))
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyE', 'KeyC'].includes(e.code))
     e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -239,6 +239,145 @@ class ShootingStarAsteroid {
   }
 }
 
+// ── Skins de la nave ──────────────────────────────────────────────────────────
+const SKINS = [
+  {
+    id: 'classic',
+    name: 'CLÁSICA',
+    color: '#ffffff',
+    thrustColor: 'rgba(255, 130, 0, 0.85)',
+    boostThrustColor: 'rgba(0, 255, 255, 0.9)',
+    drawShape(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 20,  0);
+      ctx.lineTo(-12, -9);
+      ctx.lineTo( -7,  0);
+      ctx.lineTo(-12,  9);
+      ctx.closePath();
+      ctx.stroke();
+    },
+    drawLife(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 9,  0);
+      ctx.lineTo(-6, -5);
+      ctx.lineTo(-3,  0);
+      ctx.lineTo(-6,  5);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  },
+  {
+    id: 'viper',
+    name: 'VIPER',
+    color: '#00f0ff',
+    thrustColor: 'rgba(0, 240, 255, 0.9)',
+    boostThrustColor: 'rgba(255, 255, 255, 0.95)',
+    drawShape(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 22,  0);
+      ctx.lineTo(-10, -12);
+      ctx.lineTo( -2, -4);
+      ctx.lineTo(-10,  0);
+      ctx.lineTo( -2,  4);
+      ctx.lineTo(-10, 12);
+      ctx.closePath();
+      ctx.stroke();
+    },
+    drawLife(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(10,  0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-1,  0);
+      ctx.lineTo(-5,  6);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  },
+  {
+    id: 'phoenix',
+    name: 'FÉNIX',
+    color: '#ff5500',
+    thrustColor: 'rgba(255, 85, 0, 0.95)',
+    boostThrustColor: 'rgba(255, 255, 0, 0.95)',
+    drawShape(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 24,  0);
+      ctx.lineTo(  4, -6);
+      ctx.lineTo(-14, -13);
+      ctx.lineTo( -8,  0);
+      ctx.lineTo(-14, 13);
+      ctx.lineTo(  4,  6);
+      ctx.closePath();
+      ctx.stroke();
+    },
+    drawLife(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(10,  0);
+      ctx.lineTo( 2, -3);
+      ctx.lineTo(-6, -7);
+      ctx.lineTo(-3,  0);
+      ctx.lineTo(-6,  7);
+      ctx.lineTo( 2,  3);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  },
+  {
+    id: 'spectre',
+    name: 'SPECTRE',
+    color: '#b000ff',
+    thrustColor: 'rgba(176, 0, 255, 0.9)',
+    boostThrustColor: 'rgba(0, 255, 255, 0.95)',
+    drawShape(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 20,  0);
+      ctx.lineTo(  8, -8);
+      ctx.lineTo(-10, -8);
+      ctx.lineTo(-16,  0);
+      ctx.lineTo(-10,  8);
+      ctx.lineTo(  8,  8);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#b000ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    drawLife(ctx) {
+      ctx.beginPath();
+      ctx.moveTo( 9,  0);
+      ctx.lineTo( 3, -4);
+      ctx.lineTo(-5, -4);
+      ctx.lineTo(-8,  0);
+      ctx.lineTo(-5,  4);
+      ctx.lineTo( 3,  4);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+];
+
+let currentSkinIndex = 0;
+try {
+  const saved = localStorage.getItem('asteroids_skin');
+  if (saved !== null) {
+    const idx = parseInt(saved, 10);
+    if (!isNaN(idx) && idx >= 0 && idx < SKINS.length) {
+      currentSkinIndex = idx;
+    }
+  }
+} catch (e) {}
+
+function cycleSkin() {
+  currentSkinIndex = (currentSkinIndex + 1) % SKINS.length;
+  try {
+    localStorage.setItem('asteroids_skin', currentSkinIndex);
+  } catch (e) {}
+  if (ship) {
+    explode(ship.x, ship.y, 6);
+  }
+}
+
 // ── Ship ──────────────────────────────────────────────────────────────────────
 class Ship {
   constructor() { this.reset(); }
@@ -318,6 +457,7 @@ this.shield        = 0;   // segundos restantes del escudo activo
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
+=======
     // Dibujar escudo (antes de la nave)
     if (this.shield > 0) {
       const shieldRadius = this.radius + 45;
@@ -334,21 +474,16 @@ this.shield        = 0;   // segundos restantes del escudo activo
       ctx.restore();
     }
 
+    const skin = SKINS[currentSkinIndex];
+
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = skin.color;
     ctx.lineWidth   = 1.5;
     ctx.lineJoin    = 'round';
 
-    // Silueta clásica: triángulo con muesca trasera
-    ctx.beginPath();
-    ctx.moveTo( 20,  0);   // nariz
-    ctx.lineTo(-12, -9);   // ala izquierda
-    ctx.lineTo( -7,  0);   // muesca trasera
-    ctx.lineTo(-12,  9);   // ala derecha
-    ctx.closePath();
-    ctx.stroke();
+    skin.drawShape(ctx);
 
     // Llama del propulsor (más grande e intensa durante el boost)
     if (this.thrusting && Math.random() > (this.speedBoost > 0 ? 0.15 : 0.35)) {
@@ -357,7 +492,7 @@ this.shield        = 0;   // segundos restantes del escudo activo
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - len, 0);
       ctx.lineTo(-8,  4);
-      ctx.strokeStyle = this.speedBoost > 0 ? 'rgba(0, 255, 255, 0.9)' : 'rgba(255, 130, 0, 0.85)';
+      ctx.strokeStyle = this.speedBoost > 0 ? skin.boostThrustColor : skin.thrustColor;
       ctx.stroke();
     }
 
@@ -365,7 +500,7 @@ this.shield        = 0;   // segundos restantes del escudo activo
     if (this.speedBoost > 0) {
       for (let i = 0; i < 2; i++) {
         const ox = rand(-8, 2), oy = rand(-9, 9);
-        ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+        ctx.strokeStyle = skin.color;
         ctx.lineWidth   = 1;
         ctx.beginPath();
         ctx.moveTo(ox, oy);
@@ -533,6 +668,9 @@ function killShip() {
 
 // ── Update ────────────────────────────────────────────────────────────────────
 function update(dt) {
+  // Cambiar skin
+  if (pressed('KeyC')) cycleSkin();
+
   if (state === 'gameover') {
     if (pressed('Space')) initGame();
     particles.forEach(p => p.update(dt));
@@ -676,7 +814,8 @@ function drawLifeIcon(x, y) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-Math.PI / 2);
-  ctx.strokeStyle = '#fff';
+  const skin = SKINS[currentSkinIndex];
+  ctx.strokeStyle = skin.color;
   ctx.lineWidth   = 1.2;
   ctx.lineJoin    = 'round';
   ctx.beginPath();
@@ -697,7 +836,9 @@ function drawHUD() {
   ctx.fillText(`SCORE  ${score}`, 14, 26);
 
   ctx.textAlign = 'center';
+  const skin = SKINS[currentSkinIndex];
   ctx.fillText(`NIVEL ${level}`, W / 2, 26);
+  ctx.fillText(`SKIN: ${skin.name}`, W / 2, 46);
 
   for (let i = 0; i < lives; i++)
     drawLifeIcon(W - 16 - i * 22, 18);
@@ -759,7 +900,7 @@ function draw() {
   drawHUD();
 
   if (state === 'gameover')
-    drawOverlay('GAME OVER', `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
+    drawOverlay('GAME OVER', `PUNTAJE: ${score}   —   ESPACIO: REINICIAR   —   C: CAMBIAR SKIN`);
 }
 
 // ── Loop principal ────────────────────────────────────────────────────────────
