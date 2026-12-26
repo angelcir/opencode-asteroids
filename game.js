@@ -457,7 +457,6 @@ this.shield        = 0;   // segundos restantes del escudo activo
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
-=======
     // Dibujar escudo (antes de la nave)
     if (this.shield > 0) {
       const shieldRadius = this.radius + 45;
